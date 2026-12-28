@@ -1,4 +1,3 @@
-import base64
 import os
 from pathlib import Path
 import re
@@ -6,7 +5,7 @@ from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 import httpx
 
 app = FastAPI(title="MapleLeaf Careers Inc. API")
@@ -29,7 +28,14 @@ PHONE_REGEX = re.compile(r"^\+[1-9][0-9]{0,3}[\s\-]?[0-9\s\-\(\)]{5,15}$")
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "service": "mapleleaf-careers"}
+    return {
+        "status": "ok",
+        "service": "mapleleaf-careers",
+        "telegram_configured": bool(
+            os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+            and os.getenv("TELEGRAM_CHAT_ID", "").strip()
+        ),
+    }
 
 
 @app.get("/", include_in_schema=False)
@@ -45,72 +51,66 @@ async def submit_application(
     email: str = Form(...),
     phone: str = Form(...),
     role: str = Form(...),
-    province: str = Form(...),
-    status_in_canada: str = Form(...),
-    start_date: Optional[str] = Form(""),
-    shift_preference: Optional[str] = Form("Flexible"),
-    cover_note: Optional[str] = Form(""),
-    resume: Optional[UploadFile] = File(None),
+    province: str = Form(""),
+    status_in_canada: str = Form(""),
+    start_date: str = Form(""),
+    shift_preference: str = Form(""),
+    cover_note: str = Form(""),
+    resume: Optional[UploadFile] = File(default=None),
 ):
-    if not PHONE_REGEX.match(phone.strip()):
+    phone_clean = phone.strip()
+    if not PHONE_REGEX.match(phone_clean):
         raise HTTPException(
-            status_code=400,
-            detail="Phone number must start with + and a country code (e.g., +254 712 345 678).",
+            status_code=422,
+            detail="Phone number must start with + and a country code.",
         )
 
-    api_key = os.getenv("RESEND_API_KEY", "").strip()
-    sender = os.getenv("SENDER_EMAIL", "onboarding@resend.dev").strip()
-    receiver = os.getenv("RECEIVER_EMAIL", "careersmapleleaf690@gmail.com").strip()
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    if not bot_token or not chat_id:
+        raise HTTPException(
+            status_code=500,
+            detail="TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not configured",
+        )
 
-    if not api_key:
-        raise HTTPException(status_code=500, detail="RESEND_API_KEY is not configured")
-
-    text_body = (
-        f"New MapleLeaf Careers Inc. Application\n\n"
-        f"Full Name: {full_name.strip()}\n"
+    message = (
+        "New MapleLeaf Careers Application\n"
+        f"Name: {full_name.strip()}\n"
         f"Email: {email.strip()}\n"
-        f"Phone: {phone.strip()}\n"
+        f"Phone: {phone_clean}\n"
         f"Role: {role.strip()}\n"
-        f"Preferred Province: {province.strip()}\n"
-        f"Status in Canada: {status_in_canada.strip()}\n"
-        f"Earliest Start Date: {start_date or 'Not specified'}\n"
-        f"Shift Preference: {shift_preference or 'Flexible'}\n\n"
-        f"Cover Note:\n{cover_note.strip() or 'None provided'}"
+        f"Province: {province.strip() or 'N/A'}\n"
+        f"Status: {status_in_canada.strip() or 'N/A'}\n"
+        f"Start Date: {start_date.strip() or 'N/A'}\n"
+        f"Shift: {shift_preference.strip() or 'N/A'}\n"
+        f"Cover Note: {cover_note.strip() or 'N/A'}"
     )
 
-    resend_payload = {
-        "from": sender,
-        "to": [receiver],
-        "reply_to": email.strip(),
-        "subject": f"Job Application: {full_name.strip()} — {role.strip()}",
-        "text": text_body,
-    }
-
-    if resume and resume.filename:
-        file_bytes = await resume.read()
-        if len(file_bytes) > MAX_RESUME_BYTES:
-            raise HTTPException(status_code=400, detail="Resume exceeds 5 MB limit.")
-        resend_payload["attachments"] = [
-            {
-                "filename": resume.filename,
-                "content": base64.b64encode(file_bytes).decode("ascii"),
-            }
-        ]
-
-    async with httpx.AsyncClient(timeout=25.0) as client:
-        response = await client.post(
-            "https://api.resend.com/emails",
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
-            json=resend_payload,
+    tg_base = f"https://api.telegram.org/bot{bot_token}"
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        msg_resp = await client.post(
+            f"{tg_base}/sendMessage",
+            json={"chat_id": chat_id, "text": message},
         )
+        if msg_resp.status_code != 200:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Telegram sendMessage failed ({msg_resp.status_code}): {msg_resp.text}",
+            )
 
-    if response.status_code >= 400:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Resend delivery failed ({response.status_code}): {response.text}",
-        )
+        if resume and resume.filename:
+            content = await resume.read()
+            if len(content) > MAX_RESUME_BYTES:
+                raise HTTPException(status_code=413, detail="Resume exceeds 5 MB limit")
+            doc_resp = await client.post(
+                f"{tg_base}/sendDocument",
+                data={"chat_id": chat_id, "caption": f"Resume: {full_name.strip()} ({role.strip()})"},
+                files={"document": (resume.filename, content)},
+            )
+            if doc_resp.status_code != 200:
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Telegram sendDocument failed ({doc_resp.status_code}): {doc_resp.text}",
+                )
 
-    return {"ok": True, "message": "Application submitted successfully!"}
+    return {"ok": True, "delivery": "telegram"}

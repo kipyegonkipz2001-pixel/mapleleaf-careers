@@ -3,602 +3,489 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MapleLeaf Careers Inc. — Canadian Employment Portal</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>MapleLeaf Careers Inc. — Application Portal</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #dbe3ee;
+      --accent: #b91c1c;
+      --accent-dark: #991b1b;
+      --ok: #0f766e;
+      --err: #b91c1c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .wrap { max-width: 780px; margin: 32px auto; padding: 0 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+    }
+
+    header h1 { margin: 0 0 6px; font-size: 1.65rem; }
+    header p { margin: 0 0 20px; color: var(--muted); }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .step-pill {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: #f8fafc;
+    }
+
+    .step-pill.active { border-color: var(--accent); color: var(--accent); background: #fef2f2; }
+    .step-pill.done { border-color: #99f6e4; color: var(--ok); background: #f0fdfa; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    textarea { min-height: 96px; resize: vertical; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; align-items: center; }
+
+    button, .btn-link {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-dark); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .feedback { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 0.92rem; display: none; }
+    .feedback.show { display: block; }
+    .feedback.error { background: #fef2f2; color: var(--err); border: 1px solid #fecaca; }
+    .feedback.ok { background: #f0fdfa; color: var(--ok); border: 1px solid #99f6e4; }
+
+    .confirmation-stage {
+      position: relative;
+      overflow: hidden;
+      padding: 32px 24px;
+      border-radius: 16px;
+      border: 1px solid #bae6fd;
+      background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 55%, #fef2f2 100%);
+    }
+
+    .butterfly-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .butterfly { position: absolute; width: 32px; height: 32px; opacity: 0.9; animation: flyAcross 10s linear infinite; }
+    .butterfly:nth-child(1) { top: 14%; animation-duration: 9.5s; animation-delay: 0s; }
+    .butterfly:nth-child(2) { top: 38%; animation-duration: 12s; animation-delay: -4s; }
+    .butterfly:nth-child(3) { top: 68%; animation-duration: 10.5s; animation-delay: -7s; }
+
+    .butterfly svg { width: 100%; height: 100%; transform-origin: center; animation: flapWings 0.42s ease-in-out infinite alternate; }
+
+    @keyframes flapWings { 0% { transform: scaleX(1); } 100% { transform: scaleX(0.25); } }
+    @keyframes flyAcross {
+      0% { transform: translate(-12vw, 10px) rotate(8deg); }
+      50% { transform: translate(52vw, -18px) rotate(-6deg); }
+      100% { transform: translate(112vw, 12px) rotate(6deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .butterfly, .butterfly svg { animation: none; }
+    }
+
+    .stage-content { position: relative; z-index: 1; }
+    .eta-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #0f766e;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .favorites-box { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.9rem; }
+    .favorites-box ul { margin: 8px 0 0; padding-left: 18px; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased flex flex-col min-h-screen">
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <h1>MapleLeaf Careers Inc.</h1>
+        <p>Submit your application directly to our intake desk.</p>
+      </header>
 
-  <!-- Reusable Canada Logo SVG Symbol -->
-  <svg class="hidden" aria-hidden="true">
-    <symbol id="canada-maple-logo" viewBox="0 0 64 64">
-      <rect width="64" height="64" rx="14" fill="#dc2626" />
-      <path fill="#ffffff" d="M32 9l-5 11-6-3 2 9-8-2 2 5-8 2 7 6-3 5 11-1v7h4v-7l11 1-3-5 7-6-8-2 2-5-8 2 2-9-6 3z" />
-    </symbol>
-  </svg>
-
-  <!-- Navbar (Every Page) -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-      <button onclick="showPage('home')" class="flex items-center gap-2.5 font-bold text-xl text-slate-900">
-        <svg class="w-9 h-9 shrink-0" aria-label="Canada Logo"><use href="#canada-maple-logo"></use></svg>
-        <span>MapleLeaf <span class="text-red-600">Careers</span></span>
-      </button>
-      <nav class="flex items-center gap-4 md:gap-6 text-sm font-medium text-slate-600">
-        <button onclick="showPage('home')" data-nav="home" class="nav-btn hover:text-red-600">Home</button>
-        <button onclick="showPage('jobs')" data-nav="jobs" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition">
-          Explore Careers
-        </button>
+      <nav class="stepper" aria-label="Application steps">
+        <div class="step-pill active" data-pill="1">1. Role</div>
+        <div class="step-pill" data-pill="2">2. Details</div>
+        <div class="step-pill" data-pill="3">3. Resume</div>
+        <div class="step-pill" data-pill="4">4. Status</div>
       </nav>
+
+      <form id="apply-form" novalidate>
+        <section class="page active" data-page="1">
+          <h2>Select Position &amp; Location</h2>
+          <div class="grid">
+            <div>
+              <label for="role">Role *</label>
+              <select id="role" name="role" required>
+                <option value="">Choose a role</option>
+                <option value="Warehouse Associate">Warehouse Associate</option>
+                <option value="Customer Support Representative">Customer Support Representative</option>
+                <option value="Delivery Coordinator">Delivery Coordinator</option>
+                <option value="Administrative Assistant">Administrative Assistant</option>
+              </select>
+            </div>
+            <div>
+              <label for="province">Province</label>
+              <input id="province" name="province" placeholder="e.g., Ontario" />
+            </div>
+            <div>
+              <label for="status_in_canada">Status in Canada</label>
+              <input id="status_in_canada" name="status_in_canada" placeholder="e.g., Open Work Permit / PR" />
+            </div>
+            <div>
+              <label for="shift_preference">Shift Preference</label>
+              <select id="shift_preference" name="shift_preference">
+                <option value="">Flexible</option>
+                <option value="Day">Day</option>
+                <option value="Evening">Evening</option>
+                <option value="Night">Night</option>
+              </select>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="primary" onclick="nextFrom(1)">Next</button>
+          </div>
+        </section>
+
+        <section class="page" data-page="2">
+          <h2>Candidate Details</h2>
+          <div class="grid">
+            <div>
+              <label for="full_name">Full Name *</label>
+              <input id="full_name" name="full_name" required placeholder="Jane Doe" />
+            </div>
+            <div>
+              <label for="email">Email *</label>
+              <input id="email" name="email" type="email" required placeholder="jane@example.com" />
+            </div>
+            <div>
+              <label for="phone">Phone (with country code) *</label>
+              <input id="phone" name="phone" required placeholder="+14165550199" />
+            </div>
+            <div>
+              <label for="start_date">Available Start Date</label>
+              <input id="start_date" name="start_date" type="date" />
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" onclick="goToPage(1)">Back</button>
+            <button type="button" class="primary" onclick="nextFrom(2)">Next</button>
+          </div>
+        </section>
+
+        <section class="page" data-page="3">
+          <h2>Resume &amp; Cover Note</h2>
+          <div class="grid">
+            <div>
+              <label for="resume">Resume (optional, max 5 MB)</label>
+              <input id="resume" name="resume" type="file" accept=".pdf,.doc,.docx" />
+            </div>
+          </div>
+          <div style="margin-top: 14px;">
+            <label for="cover_note">Cover Note</label>
+            <textarea id="cover_note" name="cover_note" placeholder="Briefly share your relevant experience..."></textarea>
+          </div>
+          <div class="actions">
+            <button type="button" onclick="goToPage(2)">Back</button>
+            <button type="submit" class="primary" id="submit-btn">Submit Application</button>
+          </div>
+        </section>
+
+        <section class="page" data-page="4" aria-live="polite">
+          <div class="confirmation-stage">
+            <div class="butterfly-layer" aria-hidden="true">
+              <div class="butterfly">
+                <svg viewBox="0 0 36 36" fill="none">
+                  <path d="M18 18C12 6 3 8 5 17C6 22 12 22 18 18Z" fill="#38bdf8" />
+                  <path d="M18 18C24 6 33 8 31 17C30 22 24 22 18 18Z" fill="#818cf8" />
+                  <path d="M18 19C13 22 9 29 14 31C17 32 18 26 18 19Z" fill="#34d399" />
+                  <path d="M18 19C23 22 27 29 22 31C19 32 18 26 18 19Z" fill="#f472b6" />
+                </svg>
+              </div>
+              <div class="butterfly">
+                <svg viewBox="0 0 36 36" fill="none">
+                  <path d="M18 18C12 6 3 8 5 17C6 22 12 22 18 18Z" fill="#f59e0b" />
+                  <path d="M18 18C24 6 33 8 31 17C30 22 24 22 18 18Z" fill="#fb7185" />
+                  <path d="M18 19C13 22 9 29 14 31C17 32 18 26 18 19Z" fill="#fbbf24" />
+                  <path d="M18 19C23 22 27 29 22 31C19 32 18 26 18 19Z" fill="#38bdf8" />
+                </svg>
+              </div>
+              <div class="butterfly">
+                <svg viewBox="0 0 36 36" fill="none">
+                  <path d="M18 18C12 6 3 8 5 17C6 22 12 22 18 18Z" fill="#a78bfa" />
+                  <path d="M18 18C24 6 33 8 31 17C30 22 24 22 18 18Z" fill="#2dd4bf" />
+                  <path d="M18 19C13 22 9 29 14 31C17 32 18 26 18 19Z" fill="#60a5fa" />
+                  <path d="M18 19C23 22 27 29 22 31C19 32 18 26 18 19Z" fill="#c084fc" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="stage-content">
+              <span class="eta-badge">Application Submitted</span>
+              <h2 style="margin: 0 0 8px;">Please allow 2 to 3 working days for a reply</h2>
+              <p id="status-summary" style="margin: 0 0 12px; color: var(--muted);">
+                Your application has been sent to our hiring team.
+              </p>
+              <p id="auto-return-text" style="margin: 0; font-size: 0.9rem; color: var(--ok); font-weight: 600;"></p>
+
+              <div class="actions">
+                <button type="button" class="primary" id="fav-btn">Add to Favorites</button>
+                <button type="button" id="toggle-timer-btn">Pause Auto-Return</button>
+                <button type="button" id="another-btn">Apply for Another Role</button>
+                <a class="btn-link" href="mailto:careersmapleleaf690@gmail.com">Email Fallback</a>
+              </div>
+
+              <div class="favorites-box">
+                <strong>Saved Favorites (this browser)</strong>
+                <ul id="favorites-list"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div id="feedback" class="feedback" role="alert"></div>
+      </form>
     </div>
-  </header>
-
-  <!-- PAGE 1: HOME -->
-  <section id="page-home" class="page-view flex-1">
-    <div class="relative bg-slate-900 text-white py-28 px-4 overflow-hidden">
-      <img src="https://images.unsplash.com/photo-1517935706615-2717063c2225?auto=format&fit=crop&w=1600&q=80"
-           alt="Toronto Skyline" class="absolute inset-0 w-full h-full object-cover opacity-35" />
-      <div class="relative max-w-4xl mx-auto text-center">
-        <div class="inline-flex items-center gap-2 bg-white/95 text-slate-900 text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full mb-5 shadow">
-          <svg class="w-5 h-5" aria-label="Canada Logo"><use href="#canada-maple-logo"></use></svg>
-          <span>Canada Careers · Licensed Recruitment</span>
-        </div>
-        <h1 class="text-4xl md:text-6xl font-extrabold mb-5">Build Your Future in Canada</h1>
-        <p class="text-slate-200 text-lg max-w-2xl mx-auto mb-8">
-          Choose a career path, explore how rewarding it is in Canada, and apply when you're ready.
-        </p>
-        <button onclick="showPage('jobs')" class="bg-red-600 hover:bg-red-700 text-white font-semibold px-8 py-3.5 rounded-xl shadow text-base transition">
-          Choose a Career →
-        </button>
-      </div>
-    </div>
-
-    <div class="max-w-7xl mx-auto px-4 py-16">
-      <div class="grid md:grid-cols-3 gap-6 text-center mb-16">
-        <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="w-10 h-10 bg-red-100 text-red-600 font-bold rounded-full flex items-center justify-center mx-auto mb-3">1</div>
-          <h3 class="font-bold text-slate-900 mb-1">Choose a Career</h3>
-          <p class="text-sm text-slate-600">Browse all 11 hiring roles across Canadian provinces.</p>
-        </div>
-        <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="w-10 h-10 bg-red-100 text-red-600 font-bold rounded-full flex items-center justify-center mx-auto mb-3">2</div>
-          <h3 class="font-bold text-slate-900 mb-1">Explore the Role</h3>
-          <p class="text-sm text-slate-600">Read why the career is rewarding and check exact CAD ($) earnings.</p>
-        </div>
-        <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="w-10 h-10 bg-red-100 text-red-600 font-bold rounded-full flex items-center justify-center mx-auto mb-3">3</div>
-          <h3 class="font-bold text-slate-900 mb-1">Submit Application</h3>
-          <p class="text-sm text-slate-600">Apply directly for your chosen career with your resume.</p>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 p-8 md:p-12 grid md:grid-cols-2 gap-8 items-center">
-        <div>
-          <h2 class="text-3xl font-bold text-slate-900 mb-4">Transparent Earnings</h2>
-          <p class="text-slate-600 mb-6">
-            Every position clearly lists Hourly, Daily, Monthly Gross, and estimated Monthly Net pay in CAD ($), calculated at <strong>8 hours/day, 22 days/month, after 25% deductions</strong>.
-          </p>
-          <button onclick="showPage('jobs')" class="bg-slate-900 hover:bg-red-600 text-white font-semibold px-5 py-2.5 rounded-lg transition">
-            Browse 11 Open Roles →
-          </button>
-        </div>
-        <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=80"
-             alt="Canadian team" class="rounded-xl w-full h-64 object-cover" />
-      </div>
-    </div>
-  </section>
-
-  <!-- PAGE 2: OPEN ROLES (STEP 1) -->
-  <section id="page-jobs" class="page-view hidden flex-1 max-w-7xl mx-auto px-4 py-12 w-full">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-      <div>
-        <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-red-600 mb-1">
-          <svg class="w-4 h-4" aria-label="Canada Logo"><use href="#canada-maple-logo"></use></svg>
-          <span>Step 1 of 3 · Canada Careers</span>
-        </div>
-        <h1 class="text-3xl font-bold text-slate-900">Choose a Career to Explore</h1>
-        <p class="text-slate-600 mt-1">Select any position below to read more and unlock the application form.</p>
-      </div>
-      <div class="flex flex-wrap gap-3">
-        <input id="searchInput" type="text" placeholder="Search role or city..."
-               class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500" />
-        <select id="provinceFilter" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500">
-          <option value="All">All Provinces</option>
-          <option value="Ontario">Ontario</option>
-          <option value="British Columbia">British Columbia</option>
-          <option value="Alberta">Alberta</option>
-          <option value="Quebec">Quebec</option>
-          <option value="Manitoba">Manitoba</option>
-        </select>
-      </div>
-    </div>
-    <div id="jobsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-  </section>
-
-  <!-- PAGE 3: CAREER DETAILS & ENCOURAGEMENT (STEP 2) -->
-  <section id="page-career" class="page-view hidden flex-1 max-w-5xl mx-auto px-4 py-10 w-full">
-    <div class="flex items-center justify-between mb-6">
-      <button onclick="showPage('jobs')" class="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-red-600">
-        ← Back to Careers
-      </button>
-      <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-red-600">
-        <svg class="w-4 h-4" aria-label="Canada Logo"><use href="#canada-maple-logo"></use></svg>
-        <span>Step 2 of 3 · Explore Role</span>
-      </div>
-    </div>
-    <div id="careerDetailContent"></div>
-  </section>
-
-  <!-- PAGE 4: APPLY (STEP 3) -->
-  <section id="page-apply" class="page-view hidden flex-1 max-w-3xl mx-auto px-4 py-12 w-full">
-    <div class="flex items-center justify-between mb-6">
-      <button onclick="openCareerPage(selectedRoleTitle)" class="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-red-600">
-        ← Back to Career Details
-      </button>
-      <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-red-600">
-        <svg class="w-4 h-4" aria-label="Canada Logo"><use href="#canada-maple-logo"></use></svg>
-        <span>Step 3 of 3 · Apply</span>
-      </div>
-    </div>
-
-    <div class="text-center mb-8">
-      <h1 class="text-3xl font-bold text-slate-900">Submit Your Application</h1>
-      <p class="text-slate-600 mt-2">Sent directly to <strong>careersmapleleaf690@gmail.com</strong>.</p>
-    </div>
-
-    <div id="selectedRoleSummary" class="hidden bg-red-50 border border-red-200 rounded-xl p-4 mb-6 text-sm"></div>
-
-    <form id="applicationForm" novalidate class="space-y-5 bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm">
-      <div class="grid md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">Full Name *</label>
-          <input name="full_name" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Email Address *</label>
-          <input name="email" type="email" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        </div>
-      </div>
-
-      <div class="grid md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">Phone Number (Country code required) *</label>
-          <input
-            id="phoneInput"
-            name="phone"
-            type="tel"
-            required
-            placeholder="+254 712 345 678"
-            pattern="^\+[1-9][0-9]{0,3}[\s\-]?[0-9\s\-\(\)]{5,15}$"
-            title="Must start with + and a valid country code (e.g., +254 712 345 678, +1 416 555 0199)"
-            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
-          />
-          <p id="phoneError" class="hidden text-xs text-red-600 mt-1">
-            Declined: phone number must start with a country code (e.g., +254, +1, +44, +91).
-          </p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Selected Position *</label>
-          <select id="roleSelect" name="role" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-slate-50"></select>
-        </div>
-      </div>
-
-      <div class="grid md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">Preferred Province *</label>
-          <select name="province" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-            <option>Ontario</option>
-            <option>British Columbia</option>
-            <option>Alberta</option>
-            <option>Quebec</option>
-            <option>Manitoba</option>
-            <option>Saskatchewan</option>
-            <option>Nova Scotia</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Status in Canada *</label>
-          <select name="status_in_canada" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-            <option>Work Permit / Sponsorship Needed</option>
-            <option>Canadian Citizen</option>
-            <option>Permanent Resident</option>
-            <option>Open Work Permit</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="grid md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">Earliest Start Date</label>
-          <input name="start_date" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Shift Preference</label>
-          <select name="shift_preference" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-            <option>Flexible</option>
-            <option>Day Shift</option>
-            <option>Evening Shift</option>
-            <option>Night Shift</option>
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium mb-1">Resume / CV (PDF, DOC, DOCX — max 5 MB)</label>
-        <input id="resumeInput" name="resume" type="file" accept=".pdf,.doc,.docx" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium mb-1">Cover Note</label>
-        <textarea name="cover_note" rows="3" placeholder="Briefly describe your experience..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
-      </div>
-
-      <button id="submitBtn" type="submit" class="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3 rounded-lg transition">
-        Submit Application
-      </button>
-
-      <div id="formFeedback" class="hidden rounded-lg p-4 text-sm font-medium"></div>
-    </form>
-  </section>
-
-  <!-- Footer (Every Page) -->
-  <footer class="bg-slate-900 text-slate-400 text-sm py-8 px-4">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
-      <svg class="w-6 h-6 shrink-0" aria-label="Canada Logo"><use href="#canada-maple-logo"></use></svg>
-      <p>© 2026 MapleLeaf Careers Inc. · Direct Applications: <a href="mailto:careersmapleleaf690@gmail.com" class="text-white underline">careersmapleleaf690@gmail.com</a></p>
-    </div>
-  </footer>
+  </div>
 
   <script>
-    // Replace with your live Render backend URL (no trailing slash)
     const API_URL = "/api/apply";
-    const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+    const FAVORITES_KEY = "mapleleaf_favorites_v1";
 
-    let selectedRoleTitle = null;
+    const form = document.getElementById("apply-form");
+    const feedback = document.getElementById("feedback");
+    const submitBtn = document.getElementById("submit-btn");
+    const favBtn = document.getElementById("fav-btn");
+    const toggleTimerBtn = document.getElementById("toggle-timer-btn");
+    const anotherBtn = document.getElementById("another-btn");
+    const summaryEl = document.getElementById("status-summary");
+    const timerTextEl = document.getElementById("auto-return-text");
+    const favoritesListEl = document.getElementById("favorites-list");
 
-    const JOBS = [
-      {
-        title: "Caregivers", emoji: "👩‍⚕️", hourly: "$18.60", daily: "$148.80", gross: "$3,273.60", net: "$2,455.20",
-        province: "Ontario", city: "Toronto, ON",
-        img: "https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=800&q=80",
-        quote: "Your kindness changes lives every single day—Canada deeply values compassionate caregivers.",
-        whyGood: "Caregiving is one of the most respected and meaningful careers in Canada. Families and care facilities rely on your warmth, patience, and dedication, giving you strong job security and the pride of knowing your work truly matters.",
-        highlights: ["High demand across Canadian provinces", "Deeply rewarding, people-first work", "Pathways to long-term stability & growth", "Supportive healthcare and family teams"]
-      },
-      {
-        title: "Farm Workers", emoji: "🧑‍🌾", hourly: "$15.50", daily: "$124.00", gross: "$2,728.00", net: "$2,046.00",
-        province: "Alberta", city: "Lethbridge, AB",
-        img: "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=800&q=80",
-        quote: "Hard work under open Canadian skies builds real pride, strength, and lasting opportunity.",
-        whyGood: "Agriculture is the backbone of Canada's economy. As a farm worker, you enjoy fresh outdoor air, hands-on teamwork, and the satisfaction of feeding communities across the country while gaining valuable Canadian work experience.",
-        highlights: ["Essential, recession-resistant industry", "Healthy outdoor, active lifestyle", "Strong community and team spirit", "Consistent seasonal and year-round roles"]
-      },
-      {
-        title: "Drivers", emoji: "🚛", hourly: "$21.70", daily: "$173.60", gross: "$3,819.20", net: "$2,864.40",
-        province: "Ontario", city: "Mississauga, ON",
-        img: "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=800&q=80",
-        quote: "Take the wheel of your future—great drivers keep all of Canada moving forward.",
-        whyGood: "Driving offers independence, strong take-home pay, and constant demand from coast to coast. You'll travel scenic Canadian routes, manage your own day with confidence, and earn one of the highest hourly rates in the sector.",
-        highlights: ["Strong net earnings of $2,864.40/mo", "Freedom and independence on the road", "Steady demand in logistics & delivery", "Modern, well-maintained fleet standards"]
-      },
-      {
-        title: "Teachers", emoji: "🧑‍🏫", hourly: "$40.30", daily: "$322.40", gross: "$7,092.80", net: "$5,319.60",
-        province: "British Columbia", city: "Vancouver, BC",
-        img: "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=800&q=80",
-        quote: "You don't just teach lessons—you inspire the next generation and shape bright futures.",
-        whyGood: "Teaching is one of the highest-paying and most prestigious professions in Canada. With top-tier compensation, balanced schedules, and respected status in society, educators enjoy both financial comfort and lasting impact.",
-        highlights: ["Top net earnings of $5,319.60/mo", "Highly respected, impactful profession", "Predictable schedule & holiday breaks", "Inclusive, world-class school environments"]
-      },
-      {
-        title: "Cleaners", emoji: "🧼", hourly: "$15.50", daily: "$124.00", gross: "$2,728.00", net: "$2,046.00",
-        province: "Quebec", city: "Montreal, QC",
-        img: "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=800&q=80",
-        quote: "Clean spaces create healthy, happy workplaces—your dedication sets the standard.",
-        whyGood: "Every office, hospital, and school depends on reliable cleaning professionals. It's a straightforward, low-stress career with steady hours, supportive teams, and immediate results you can take pride in every shift.",
-        highlights: ["Stable, year-round indoor work", "Clear routines and low stress", "Flexible day, evening, or night shifts", "Great entry point into the Canadian workforce"]
-      },
-      {
-        title: "Supermarket Attendants", emoji: "🛒", hourly: "$17.36", daily: "$138.88", gross: "$3,055.36", net: "$2,291.52",
-        province: "Ontario", city: "Ottawa, ON",
-        img: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80",
-        quote: "A welcoming smile makes every shopper's day better—grow your career in a friendly team.",
-        whyGood: "Retail and grocery stores in Canada offer upbeat environments, great social interaction, and clear promotion ladders from attendant to department supervisor or store manager, all while earning competitive pay.",
-        highlights: ["Competitive net pay of $2,291.52/mo", "Friendly, fast-paced team atmosphere", "Clear growth into supervisory roles", "Safe, climate-controlled workplaces"]
-      },
-      {
-        title: "Housekeepers", emoji: "🧹", hourly: "$15.50", daily: "$124.00", gross: "$2,728.00", net: "$2,046.00",
-        province: "British Columbia", city: "Victoria, BC",
-        img: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        quote: "Hospitality starts with comfort—your attention to detail makes every guest feel at home.",
-        whyGood: "Working in Canada's vibrant hotel and hospitality industry lets you meet people from around the world in beautiful cities. Good housekeepers are always appreciated, rewarded, and offered steady schedules.",
-        highlights: ["Work in top hotels & resorts across Canada", "Consistent daytime scheduling", "Appreciative teams & positive guest feedback", "Opportunities to advance in hospitality"]
-      },
-      {
-        title: "Warehouse Staff", emoji: "📦", hourly: "$13.64", daily: "$109.12", gross: "$2,399.36", net: "$1,799.04",
-        province: "Alberta", city: "Calgary, AB",
-        img: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80",
-        quote: "Precision and teamwork power global commerce—build practical skills with room to rise.",
-        whyGood: "Warehousing and logistics are booming in Canada. You'll gain valuable hands-on experience in inventory, shipping, and equipment operation, opening doors to higher-paying forklift and logistics supervisor roles.",
-        highlights: ["Fast-growing e-commerce & logistics sector", "Learn valuable supply chain skills", "Strong team camaraderie", "Opportunities for overtime & promotions"]
-      },
-      {
-        title: "Waiters/Waitresses", emoji: "🍽️", hourly: "$15.50", daily: "$124.00", gross: "$2,728.00", net: "$2,046.00",
-        province: "Ontario", city: "Toronto, ON",
-        img: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80",
-        quote: "Great energy creates unforgettable dining experiences—let your personality shine.",
-        whyGood: "Canada's lively restaurant scene rewards friendly, energetic staff. Beyond your reliable base net income, you'll build confidence, communication skills, and lifelong connections in dynamic city locations.",
-        highlights: ["Vibrant, social workplace energy", "Potential for tips on top of base pay", "Sharpens communication & multitasking skills", "Flexible shift schedules"]
-      },
-      {
-        title: "Hostess", emoji: "🛎️", hourly: "$14.26", daily: "$114.08", gross: "$2,509.76", net: "$1,882.32",
-        province: "Manitoba", city: "Winnipeg, MB",
-        img: "https://images.unsplash.com/photo-1551632436-cbf8dd35adfa?auto=format&fit=crop&w=800&q=80",
-        quote: "You are the very first impression—your warmth sets the tone for every guest's visit.",
-        whyGood: "As a hostess, you welcome guests with grace and keep the front of house running smoothly. It's a polished, confidence-building role in upscale restaurants and hotels that prepares you for hospitality leadership.",
-        highlights: ["Welcoming, guest-focused role", "Clean, professional work environment", "Builds leadership & coordination skills", "Strong stepping stone into management"]
-      },
-      {
-        title: "Security", emoji: "🛡️", hourly: "$16.12", daily: "$128.96", gross: "$2,835.12", net: "$2,126.72",
-        province: "Alberta", city: "Edmonton, AB",
-        img: "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=800&q=80",
-        quote: "Your calm presence keeps communities safe—step into a role built on trust and respect.",
-        whyGood: "Security professionals are essential pillars of safety across malls, corporate towers, and events in Canada. It offers steady pay, clear protocols, and a respected career path with licensing and leadership upgrades.",
-        highlights: ["Solid net earnings of $2,126.72/mo", "Respected role protecting people & property", "Stable schedules across diverse sites", "Clear career ladder in safety & compliance"]
-      }
-    ];
+    let currentSubmission = null;
+    let timerInterval = null;
+    let secondsRemaining = 25;
+    let timerPaused = false;
 
-    function showPage(page) {
-      if (page === "apply" && !selectedRoleTitle) {
-        page = "jobs";
-      }
-      document.querySelectorAll(".page-view").forEach(el => el.classList.add("hidden"));
-      document.getElementById(`page-${page}`).classList.remove("hidden");
-      document.querySelectorAll(".nav-btn").forEach(btn => {
-        btn.classList.toggle("text-red-600", btn.dataset.nav === page);
-        btn.classList.toggle("font-semibold", btn.dataset.nav === page);
-      });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function openCareerPage(title) {
-      const job = JOBS.find(j => j.title === title);
-      if (!job) return showPage("jobs");
-      selectedRoleTitle = job.title;
-
-      const container = document.getElementById("careerDetailContent");
-      container.innerHTML = `
-        <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-          <div class="relative h-64 md:h-80 bg-slate-900">
-            <img src="${job.img}" alt="${job.title}" class="w-full h-full object-cover opacity-85" />
-            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/30 to-transparent flex flex-col justify-end p-6 md:p-8 text-white">
-              <div class="inline-flex items-center gap-2 w-fit bg-white/95 text-slate-900 text-xs font-semibold px-3 py-1 rounded-full mb-2">
-                <svg class="w-4 h-4" aria-label="Canada Logo"><use href="#canada-maple-logo"></use></svg>
-                <span>${job.city} · ${job.province}</span>
-              </div>
-              <h1 class="text-3xl md:text-4xl font-extrabold">${job.emoji} ${job.title}</h1>
-            </div>
-          </div>
-
-          <div class="p-6 md:p-10 space-y-8">
-            <div class="bg-red-50 border-l-4 border-red-600 rounded-r-xl p-5">
-              <p class="text-lg font-semibold text-red-900 italic">“${job.quote}”</p>
-            </div>
-
-            <div>
-              <h2 class="text-xl font-bold text-slate-900 mb-3">Why This Is a Great Career in Canada</h2>
-              <p class="text-slate-600 leading-relaxed">${job.whyGood}</p>
-            </div>
-
-            <div>
-              <h2 class="text-xl font-bold text-slate-900 mb-3">What Makes This Role Rewarding</h2>
-              <div class="grid sm:grid-cols-2 gap-3">
-                ${job.highlights.map(item => `
-                  <div class="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm text-slate-700">
-                    <span class="text-red-600 font-bold">✓</span>
-                    <span>${item}</span>
-                  </div>
-                `).join("")}
-              </div>
-            </div>
-
-            <div>
-              <h2 class="text-xl font-bold text-slate-900 mb-3">Approximate Earnings (CAD $)</h2>
-              <p class="text-xs text-slate-500 mb-3">Calculated at 8 hours/day, 22 days/month, after 25% deductions.</p>
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                  <span class="text-xs text-slate-500 block mb-1">Hourly</span>
-                  <strong class="text-lg text-slate-900">${job.hourly}</strong>
-                </div>
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                  <span class="text-xs text-slate-500 block mb-1">Daily</span>
-                  <strong class="text-lg text-slate-900">${job.daily}</strong>
-                </div>
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                  <span class="text-xs text-slate-500 block mb-1">Monthly Gross</span>
-                  <strong class="text-lg text-slate-900">${job.gross}</strong>
-                </div>
-                <div class="bg-red-50 border border-red-200 rounded-xl p-4">
-                  <span class="text-xs text-red-700 block mb-1">Monthly Net</span>
-                  <strong class="text-lg text-red-600">${job.net}</strong>
-                </div>
-              </div>
-            </div>
-
-            <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
-              <p class="text-sm text-slate-600">Ready to take the next step? Your future in Canada starts today.</p>
-              <button onclick="applyForRole('${job.title}')"
-                      class="bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-3 rounded-xl shadow transition">
-                Apply for ${job.title} →
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-      showPage("career");
-    }
-
-    const grid = document.getElementById("jobsGrid");
-    const roleSelect = document.getElementById("roleSelect");
-    const searchInput = document.getElementById("searchInput");
-    const provinceFilter = document.getElementById("provinceFilter");
-    const summaryBox = document.getElementById("selectedRoleSummary");
-    const phoneInput = document.getElementById("phoneInput");
-    const phoneError = document.getElementById("phoneError");
-    const resumeInput = document.getElementById("resumeInput");
-    const countryCodeRegex = /^\+[1-9][0-9]{0,3}[\s\-]?[0-9\s\-\(\)]{5,15}$/;
-
-    JOBS.forEach(job => {
-      const opt = document.createElement("option");
-      opt.value = job.title;
-      opt.textContent = `${job.emoji} ${job.title} — Net ${job.net}/mo`;
-      roleSelect.appendChild(opt);
-    });
-
-    function updateSummary(title) {
-      const job = JOBS.find(j => j.title === title);
-      if (!job) return summaryBox.classList.add("hidden");
-      summaryBox.classList.remove("hidden");
-      summaryBox.innerHTML = `<strong>${job.emoji} ${job.title}</strong> (${job.city}) — Hourly: <b>${job.hourly}</b> | Daily: <b>${job.daily}</b> | Gross: <b>${job.gross}</b> | Net: <b class="text-red-600">${job.net}/mo</b>`;
-    }
-
-    function applyForRole(title) {
-      selectedRoleTitle = title;
-      roleSelect.value = title;
-      updateSummary(title);
-      showPage("apply");
-    }
-
-    function validateCountryCodePhone() {
-      const val = phoneInput.value.trim();
-      const valid = countryCodeRegex.test(val);
-      phoneInput.setCustomValidity(
-        valid ? "" : "Phone number must start with + and a country code (e.g., +254 712 345 678)."
-      );
-      phoneError.classList.toggle("hidden", valid || val === "");
-      return valid;
-    }
-
-    function setFeedback(message, type) {
-      const feedback = document.getElementById("formFeedback");
-      const styles = {
-        success: "rounded-lg p-4 text-sm font-medium bg-emerald-50 text-emerald-900 border border-emerald-200",
-        error: "rounded-lg p-4 text-sm font-medium bg-red-50 text-red-800 border border-red-200",
-        info: "rounded-lg p-4 text-sm font-medium bg-slate-100 text-slate-800 border border-slate-200"
-      };
-      feedback.className = styles[type] || styles.info;
+    function setFeedback(message, type = "error") {
       feedback.textContent = message;
-      feedback.classList.remove("hidden");
+      feedback.className = `feedback show ${type}`;
     }
 
-    function renderJobs() {
-      const q = searchInput.value.toLowerCase();
-      const prov = provinceFilter.value;
-      const filtered = JOBS.filter(j =>
-        (prov === "All" || j.province === prov) &&
-        (j.title.toLowerCase().includes(q) || j.city.toLowerCase().includes(q))
-      );
-
-      grid.innerHTML = filtered.map(job => `
-        <article onclick="openCareerPage('${job.title}')"
-                 class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-red-300 transition flex flex-col cursor-pointer">
-          <div class="h-44 bg-slate-200 overflow-hidden">
-            <img src="${job.img}" alt="${job.title}" class="w-full h-full object-cover hover:scale-105 transition duration-300" loading="lazy" />
-          </div>
-          <div class="p-5 flex-1 flex flex-col">
-            <div class="flex items-start justify-between gap-2 mb-3">
-              <h3 class="text-lg font-bold text-slate-900">${job.emoji} ${job.title}</h3>
-              <span class="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-1 rounded shrink-0">${job.city}</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-3 mb-4">
-              <div><span class="text-slate-500 block">Hourly</span><strong>${job.hourly}</strong></div>
-              <div><span class="text-slate-500 block">Daily</span><strong>${job.daily}</strong></div>
-              <div><span class="text-slate-500 block">Monthly Gross</span><strong>${job.gross}</strong></div>
-              <div><span class="text-slate-500 block">Monthly Net</span><strong class="text-red-600">${job.net}</strong></div>
-            </div>
-            <button type="button"
-                    class="mt-auto w-full bg-slate-900 hover:bg-red-600 text-white text-sm font-semibold py-2.5 rounded-lg transition">
-              Explore Career →
-            </button>
-          </div>
-        </article>
-      `).join("");
+    function clearFeedback() {
+      feedback.textContent = "";
+      feedback.className = "feedback";
     }
 
-    searchInput.addEventListener("input", renderJobs);
-    provinceFilter.addEventListener("change", renderJobs);
-    phoneInput.addEventListener("input", validateCountryCodePhone);
-    roleSelect.addEventListener("change", e => {
-      selectedRoleTitle = e.target.value;
-      updateSummary(e.target.value);
+    function stopAutoReturn() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function goToPage(pageNum) {
+      document.querySelectorAll(".page").forEach((el) => {
+        el.classList.toggle("active", Number(el.dataset.page) === pageNum);
+      });
+      document.querySelectorAll(".step-pill").forEach((pill) => {
+        const p = Number(pill.dataset.pill);
+        pill.classList.toggle("active", p === pageNum);
+        pill.classList.toggle("done", p < pageNum);
+      });
+      clearFeedback();
+      if (pageNum !== 4) stopAutoReturn();
+    }
+
+    function nextFrom(pageNum) {
+      if (pageNum === 1 && !document.getElementById("role").value.trim()) {
+        setFeedback("Please choose a role before continuing.");
+        return;
+      }
+      if (pageNum === 2) {
+        const name = document.getElementById("full_name").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        if (!name || !email || !phone) {
+          setFeedback("Full name, email, and phone (with country code) are required.");
+          return;
+        }
+      }
+      goToPage(pageNum + 1);
+    }
+
+    function loadFavorites() {
+      try { return JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function renderFavorites() {
+      const items = loadFavorites();
+      if (!items.length) {
+        favoritesListEl.innerHTML = "<li>No saved applications yet.</li>";
+        return;
+      }
+      favoritesListEl.innerHTML = items
+        .slice(0, 6)
+        .map((item) => `<li><strong>${escapeHtml(item.role)}</strong> — ${escapeHtml(item.eta)}</li>`)
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function startPage4Experience(data) {
+      currentSubmission = {
+        role: data.role || "MapleLeaf Role",
+        email: data.email || "",
+        submittedAt: new Date().toISOString(),
+        eta: "Reply in 2 to 3 working days",
+      };
+
+      favBtn.textContent = "Add to Favorites";
+      summaryEl.textContent = `Received for ${currentSubmission.role}. Expect a reply within 2 to 3 working days.`;
+      renderFavorites();
+
+      stopAutoReturn();
+      secondsRemaining = 25;
+      timerPaused = false;
+      toggleTimerBtn.textContent = "Pause Auto-Return";
+
+      const updateTimerLabel = () => {
+        timerTextEl.textContent = timerPaused
+          ? "Auto-return paused. Stay here as long as you need."
+          : `Returning to Step 1 in ${secondsRemaining}s so you aren't stuck on this page.`;
+      };
+
+      updateTimerLabel();
+      timerInterval = setInterval(() => {
+        if (timerPaused) return;
+        secondsRemaining -= 1;
+        if (secondsRemaining <= 0) {
+          stopAutoReturn();
+          form.reset();
+          goToPage(1);
+        } else {
+          updateTimerLabel();
+        }
+      }, 1000);
+    }
+
+    favBtn.addEventListener("click", () => {
+      if (!currentSubmission) return;
+      const items = loadFavorites();
+      items.unshift(currentSubmission);
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(items.slice(0, 20)));
+      renderFavorites();
+      favBtn.textContent = "Added to Favorites";
+      const shortcut = /Mac|iPhone|iPad/i.test(navigator.platform) ? "Cmd+D" : "Ctrl+D";
+      setFeedback(`Saved to Favorites. Press ${shortcut} if you also want a browser bookmark.`, "ok");
     });
 
-    renderJobs();
-    showPage("home");
+    toggleTimerBtn.addEventListener("click", () => {
+      timerPaused = !timerPaused;
+      toggleTimerBtn.textContent = timerPaused ? "Resume Auto-Return" : "Pause Auto-Return";
+      timerTextEl.textContent = timerPaused
+        ? "Auto-return paused. Stay here as long as you need."
+        : `Returning to Step 1 in ${secondsRemaining}s so you aren't stuck on this page.`;
+    });
 
-    document.getElementById("applicationForm").addEventListener("submit", async (e) => {
+    anotherBtn.addEventListener("click", () => {
+      stopAutoReturn();
+      form.reset();
+      goToPage(1);
+    });
+
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const form = e.target;
-      const btn = document.getElementById("submitBtn");
+      clearFeedback();
 
-      const fullName = form.full_name.value.trim();
-      const email = form.email.value.trim();
-      const role = form.role.value.trim();
+      const fd = new FormData(form);
+      const role = String(fd.get("role") || "").trim();
+      const fullName = String(fd.get("full_name") || "").trim();
+      const email = String(fd.get("email") || "").trim();
+      const phone = String(fd.get("phone") || "").trim();
 
-      if (!fullName || !email || !role) {
-        setFeedback("Please complete Full Name, Email Address, and Selected Position.", "error");
+      if (!role || !fullName || !email || !phone) {
+        setFeedback("Please complete all required fields before submitting.");
         return;
       }
 
-      if (!validateCountryCodePhone()) {
-        phoneError.classList.remove("hidden");
-        phoneInput.focus();
-        setFeedback("Application declined: phone number must start with a valid country code (e.g., +254 712 345 678).", "error");
-        return;
-      }
-
-      const file = resumeInput.files[0];
-      if (file && file.size > MAX_RESUME_BYTES) {
-        setFeedback("Resume must be 5 MB or smaller.", "error");
-        return;
-      }
-
-      const formData = new FormData(form);
-      btn.disabled = true;
-      btn.textContent = "Sending Application...";
-      setFeedback("Submitting your application...", "info");
-
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000);
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: formData,
-          signal: controller.signal
-        });
-
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.detail || `Submission failed (HTTP ${res.status}).`);
-        }
-
-        form.reset();
-        if (selectedRoleTitle) {
-          roleSelect.value = selectedRoleTitle;
-          updateSummary(selectedRoleTitle);
-        }
-        setFeedback("Application submitted successfully. It has been sent to careersmapleleaf690@gmail.com.", "success");
+        const res = await fetch(API_URL, { method: "POST", body: fd });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(payload.detail || `Submission failed (${res.status})`);
+        goToPage(4);
+        startPage4Experience({ role, email });
       } catch (err) {
-        if (err.name === "AbortError") {
-          setFeedback("Request timed out. If your Render backend is on the free tier, wait 30 seconds and try again.", "error");
-        } else {
-          setFeedback(err.message || "Could not reach the backend. Verify API_URL, Render status, and ALLOWED_ORIGINS.", "error");
-        }
+        setFeedback(err.message || "Could not reach /api/apply. Verify Render status and Telegram config.");
       } finally {
-        clearTimeout(timeoutId);
-        btn.disabled = false;
-        btn.textContent = "Submit Application";
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit Application";
       }
     });
+
+    renderFavorites();
   </script>
 </body>
 </html>

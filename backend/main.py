@@ -1,175 +1,42 @@
 import base64
 import os
-import random
+from pathlib import Path
 import re
-import smtplib
-import string
-from email.message import EmailMessage
 from typing import Optional
 
-import httpx
-from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+import httpx
 
-load_dotenv()
+app = FastAPI(title="MapleLeaf Careers Inc. API")
 
-RECEIVER_EMAIL = os.getenv("RECEIVER_EMAIL", "careersmapleleaf690@gmail.com")
-SENDER_EMAIL = os.getenv("SENDER_EMAIL", "onboarding@resend.dev")
-EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "resend").strip().lower()
-RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
-
-GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "")
-SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
-
-ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",")
-    if origin.strip()
-]
-ALLOW_CREDENTIALS = "*" not in ALLOWED_ORIGINS
-
-COUNTRY_CODE_PHONE_RE = re.compile(r"^\+[1-9][0-9]{0,3}[\s\-]?[0-9\s\-\(\)]{5,15}$")
-
-app = FastAPI(title="MapleLeaf Careers API")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=ALLOW_CREDENTIALS,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
-def _clean_header(value: str) -> str:
-    return re.sub(r"[\r\n]+", " ", value).strip()
-
-
-def generate_reference_id() -> str:
-    suffix = "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
-    return f"MLC-APP-{suffix}"
-
-
-def send_application_email(
-    ref_id: str,
-    full_name: str,
-    email: str,
-    phone: str,
-    role: str,
-    province: str,
-    status_in_canada: str,
-    start_date: str,
-    shift_preference: str,
-    cover_note: str,
-    resume_bytes: Optional[bytes],
-    resume_filename: Optional[str],
-    resume_content_type: Optional[str],
-) -> None:
-    subject = (
-        f"[{_clean_header(ref_id)}] New Application: "
-        f"{_clean_header(role)} - {_clean_header(full_name)}"
+raw_origins = os.getenv("ALLOWED_ORIGINS", "")
+allowed_origins = [o.strip().rstrip("/") for o in raw_origins.split(",") if o.strip()]
+if allowed_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_credentials=False,
+        allow_methods=["POST", "GET", "OPTIONS"],
+        allow_headers=["*"],
     )
-    body = f"""New Job Application — MapleLeaf Careers Inc.
-Reference ID: {ref_id}
 
---- Applicant Details ---
-Full Name: {full_name}
-Email: {email}
-Phone: {phone}
-Status in Canada: {status_in_canada}
-
---- Role & Preferences ---
-Position: {role}
-Preferred Province: {province}
-Earliest Start Date: {start_date or "Not specified"}
-Shift Preference: {shift_preference}
-
---- Cover Note ---
-{cover_note or "No additional note provided."}
-"""
-
-    if EMAIL_PROVIDER == "resend":
-        if not RESEND_API_KEY or RESEND_API_KEY == "re_replace_with_your_key":
-            raise HTTPException(
-                status_code=500,
-                detail="RESEND_API_KEY is not configured with a valid key on the server.",
-            )
-        payload: dict = {
-            "from": _clean_header(SENDER_EMAIL),
-            "to": [_clean_header(RECEIVER_EMAIL)],
-            "reply_to": _clean_header(email),
-            "subject": subject,
-            "text": body,
-        }
-        if resume_bytes and resume_filename:
-            safe_filename = os.path.basename(_clean_header(resume_filename)) or "resume"
-            payload["attachments"] = [
-                {
-                    "filename": safe_filename,
-                    "content": base64.b64encode(resume_bytes).decode("ascii"),
-                }
-            ]
-        resp = httpx.post(
-            "https://api.resend.com/emails",
-            headers={
-                "Authorization": f"Bearer {RESEND_API_KEY}",
-                "Content-Type": "application/json",
-            },
-            json=payload,
-            timeout=20.0,
-        )
-        if resp.status_code >= 400:
-            raise RuntimeError(f"Resend API {resp.status_code}: {resp.text}")
-        return
-
-    clean_password = "".join(GMAIL_APP_PASSWORD.split())
-    if not clean_password:
-        raise HTTPException(
-            status_code=500,
-            detail="GMAIL_APP_PASSWORD is not configured on the server.",
-        )
-
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = _clean_header(SENDER_EMAIL)
-    msg["To"] = _clean_header(RECEIVER_EMAIL)
-    msg["Reply-To"] = _clean_header(email)
-    msg.set_content(body)
-
-    if resume_bytes and resume_filename:
-        maintype, subtype = ("application", "octet-stream")
-        if resume_content_type and "/" in resume_content_type:
-            maintype, subtype = resume_content_type.split("/", 1)
-        safe_filename = os.path.basename(_clean_header(resume_filename)) or "resume"
-        msg.add_attachment(
-            resume_bytes,
-            maintype=maintype,
-            subtype=subtype,
-            filename=safe_filename,
-        )
-
-    if SMTP_PORT == 465:
-        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=20) as smtp:
-            smtp.login(SENDER_EMAIL, clean_password)
-            smtp.send_message(msg)
-    else:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as smtp:
-            smtp.ehlo()
-            smtp.starttls()
-            smtp.ehlo()
-            smtp.login(SENDER_EMAIL, clean_password)
-            smtp.send_message(msg)
+FRONTEND_INDEX = Path(__file__).resolve().parent.parent / "index.html"
+MAX_RESUME_BYTES = 5 * 1024 * 1024
+PHONE_REGEX = re.compile(r"^\+[1-9][0-9]{0,3}[\s\-]?[0-9\s\-\(\)]{5,15}$")
 
 
-@app.get("/")
+@app.get("/health")
 def health_check():
-    return {
-        "status": "ok",
-        "service": "MapleLeaf Careers API",
-        "email_provider": EMAIL_PROVIDER,
-    }
+    return {"status": "ok", "service": "mapleleaf-careers"}
+
+
+@app.get("/", include_in_schema=False)
+def serve_portal():
+    if not FRONTEND_INDEX.exists():
+        raise HTTPException(status_code=404, detail="index.html not found")
+    return FileResponse(FRONTEND_INDEX, media_type="text/html")
 
 
 @app.post("/api/apply")
@@ -180,53 +47,70 @@ async def submit_application(
     role: str = Form(...),
     province: str = Form(...),
     status_in_canada: str = Form(...),
-    start_date: str = Form(""),
-    shift_preference: str = Form("Flexible"),
-    cover_note: str = Form(""),
+    start_date: Optional[str] = Form(""),
+    shift_preference: Optional[str] = Form("Flexible"),
+    cover_note: Optional[str] = Form(""),
     resume: Optional[UploadFile] = File(None),
 ):
-    if not COUNTRY_CODE_PHONE_RE.match(phone.strip()):
+    if not PHONE_REGEX.match(phone.strip()):
         raise HTTPException(
             status_code=400,
-            detail="Phone number must start with a valid country code (e.g., +254 712 345 678).",
+            detail="Phone number must start with + and a country code (e.g., +254 712 345 678).",
         )
 
-    resume_bytes = None
-    resume_filename = None
-    resume_content_type = None
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
+    sender = os.getenv("SENDER_EMAIL", "onboarding@resend.dev").strip()
+    receiver = os.getenv("RECEIVER_EMAIL", "careersmapleleaf690@gmail.com").strip()
+
+    if not api_key:
+        raise HTTPException(status_code=500, detail="RESEND_API_KEY is not configured")
+
+    text_body = (
+        f"New MapleLeaf Careers Inc. Application\n\n"
+        f"Full Name: {full_name.strip()}\n"
+        f"Email: {email.strip()}\n"
+        f"Phone: {phone.strip()}\n"
+        f"Role: {role.strip()}\n"
+        f"Preferred Province: {province.strip()}\n"
+        f"Status in Canada: {status_in_canada.strip()}\n"
+        f"Earliest Start Date: {start_date or 'Not specified'}\n"
+        f"Shift Preference: {shift_preference or 'Flexible'}\n\n"
+        f"Cover Note:\n{cover_note.strip() or 'None provided'}"
+    )
+
+    resend_payload = {
+        "from": sender,
+        "to": [receiver],
+        "reply_to": email.strip(),
+        "subject": f"Job Application: {full_name.strip()} — {role.strip()}",
+        "text": text_body,
+    }
 
     if resume and resume.filename:
-        resume_bytes = await resume.read()
-        if len(resume_bytes) > 5 * 1024 * 1024:
+        file_bytes = await resume.read()
+        if len(file_bytes) > MAX_RESUME_BYTES:
             raise HTTPException(status_code=400, detail="Resume exceeds 5 MB limit.")
-        resume_filename = resume.filename
-        resume_content_type = resume.content_type
+        resend_payload["attachments"] = [
+            {
+                "filename": resume.filename,
+                "content": base64.b64encode(file_bytes).decode("ascii"),
+            }
+        ]
 
-    ref_id = generate_reference_id()
-
-    try:
-        send_application_email(
-            ref_id=ref_id,
-            full_name=full_name,
-            email=email,
-            phone=phone,
-            role=role,
-            province=province,
-            status_in_canada=status_in_canada,
-            start_date=start_date,
-            shift_preference=shift_preference,
-            cover_note=cover_note,
-            resume_bytes=resume_bytes,
-            resume_filename=resume_filename,
-            resume_content_type=resume_content_type,
+    async with httpx.AsyncClient(timeout=25.0) as client:
+        response = await client.post(
+            "https://api.resend.com/emails",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json=resend_payload,
         )
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Email delivery failed: {exc}")
 
-    return {
-        "success": True,
-        "reference_id": ref_id,
-        "message": f"Application sent to {RECEIVER_EMAIL}",
-    }
+    if response.status_code >= 400:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Resend delivery failed ({response.status_code}): {response.text}",
+        )
+
+    return {"ok": True, "message": "Application submitted successfully!"}
